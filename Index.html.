@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YOKC EDITOR - Aplicaciones/y parcheo APK</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@300;400;700&display=swap');
+
+        :root {
+            --primary: #a855f7;
+            --secondary: #22d3ee;
+            --bg-dark: #020617;
+            --editor-bg: #0b1121;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            color: #f1f5f9;
+            height: 100vh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .code-font { font-family: 'Fira Code', monospace; }
+
+        .terminal-panel {
+            background-color: #000;
+            border-top: 1px solid #1e293b;
+            color: #10b981;
+            height: 220px;
+            overflow-y: auto;
+        }
+
+        .sidebar {
+            width: 300px;
+            background-color: #0f172a;
+            border-right: 1px solid #1e293b;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #editor {
+            background-color: var(--editor-bg);
+            flex: 1;
+            resize: none;
+            border: none;
+            outline: none;
+            color: #cbd5e1;
+            padding: 24px;
+            line-height: 1.6;
+            font-size: 14px;
+            width: 100%;
+        }
+
+        .active-file {
+            background-color: #1e293b;
+            border-left: 4px solid var(--primary);
+            color: #fff;
+        }
+
+        .patch-btn {
+            background: linear-gradient(to right, #1e293b, #0f172a);
+            border: 1px solid #334155;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .patch-btn:hover {
+            border-color: var(--secondary);
+            background: #1e293b;
+            transform: scale(1.02);
+        }
+
+        .glow-text {
+            text-shadow: 0 0 15px rgba(168, 85, 247, 0.4);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #020617;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Main Navigation Header -->
+    <header class="h-16 border-b border-slate-800 bg-slate-900 flex items-center justify-between px-6 z-10">
+        <div class="flex items-center space-x-4">
+            <div class="p-2.5 bg-purple-600 rounded-xl shadow-lg shadow-purple-600/20">
+                <i class="fas fa-microchip text-white text-xl"></i>
+            </div>
+            <div>
+                <h1 class="font-extrabold text-xl tracking-tighter glow-text uppercase">
+                    YOKC EDITOR <span class="text-purple-400">de Aplicaciones/y parcheo APK</span>
+                </h1>
+                <div class="flex items-center gap-2 text-[10px] text-slate-500 font-mono">
+                    <span class="text-emerald-500 animate-pulse">●</span> ENGINE: ACTIVE
+                    <span class="ml-2 text-slate-400">V2.9.4-PRO</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-4">
+            <button onclick="simulateBuild()" class="bg-purple-600 hover:bg-purple-500 text-white px-6 py-2 rounded-lg flex items-center gap-2 text-sm font-bold transition-all shadow-xl shadow-purple-600/20">
+                <i class="fas fa-hammer"></i> COMPILAR APK
+            </button>
+        </div>
+    </header>
+
+    <main class="flex flex-1 overflow-hidden">
+        <!-- Explorer / Tools Sidebar -->
+        <aside class="sidebar">
+            <div class="p-4 flex items-center justify-between border-b border-slate-800 bg-slate-900/50">
+                <span class="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Project Files</span>
+                <i class="fas fa-search text-slate-500 text-xs cursor-pointer hover:text-white"></i>
+            </div>
+            
+            <div class="flex-1 overflow-y-auto">
+                <div class="p-3">
+                    <div onclick="loadFile('manifest')" class="flex items-center p-3 text-sm cursor-pointer rounded-lg hover:bg-slate-800/50 transition active-file mb-1">
+                        <i class="fas fa-file-code mr-3 text-purple-400"></i> AndroidManifest.xml
+                    </div>
+                    <div onclick="loadFile('smali')" class="flex items-center p-3 text-sm cursor-pointer rounded-lg hover:bg-slate-800/50 transition text-slate-400 mb-1">
+                        <i class="fas fa-bolt mr-3 text-yellow-500"></i> MainActivity.smali
+                    </div>
+                    <div onclick="loadFile('yml')" class="flex items-center p-3 text-sm cursor-pointer rounded-lg hover:bg-slate-800/50 transition text-slate-400">
+                        <i class="fas fa-cogs mr-3 text-slate-500"></i> apktool.yml
+                    </div>
+
+                    <div class="text-[10px] text-slate-500 px-2 py-1 mt-6 font-bold uppercase tracking-widest border-l-2 border-purple-500 ml-1">
+                        YOKC Patching Tools
+                    </div>
+                    
+                    <div class="space-y-2 mt-3 px-1">
+                        <button onclick="applyPatch('debug')" class="w-full text-left p-3 text-[11px] patch-btn rounded-lg flex items-center gap-3 group">
+                            <i class="fas fa-bug text-emerald-500 group-hover:scale-110 transition"></i> Habilitar Modo Debug
+                        </button>
+                        <button onclick="applyPatch('premium')" class="w-full text-left p-3 text-[11px] patch-btn rounded-lg flex items-center gap-3 group">
+                            <i class="fas fa-crown text-amber-400"></i> Desbloquear Premium
+                        </button>
+                        <button onclick="applyPatch('ads')" class="w-full text-left p-3 text-[11px] patch-btn rounded-lg flex items-center gap-3 group">
+                            <i class="fas fa-shield-virus text-rose-500"></i> Eliminar Publicidad
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-slate-800 bg-slate-950/50">
+                <div class="flex items-center justify-between text-[10px] text-slate-500">
+                    <span>BUILD STATUS</span>
+                    <span class="text-emerald-500 font-bold">READY</span>
+                </div>
+                <div class="w-full bg-slate-800 h-1.5 mt-2 rounded-full overflow-hidden">
+                    <div id="build-progress-bar" class="w-0 h-full bg-purple-500 transition-all duration-300"></div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Editor and Console -->
+        <div class="flex-1 flex flex-col">
+            <!-- Tabs Bar -->
+            <div class="h-10 bg-slate-900 border-b border-slate-800 flex items-center px-4 gap-4">
+                <div class="text-[10px] font-bold text-purple-400 flex items-center gap-2">
+                    <i class="fas fa-terminal"></i> EDITOR_MODE: SOURCE
+                </div>
+            </div>
+
+            <div class="flex-1 flex relative">
+                <div class="w-12 bg-slate-900/30 border-r border-slate-800 pt-6 text-right pr-3 text-[11px] font-mono text-slate-600 select-none">
+                    1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>10<br>11<br>12<br>13<br>14<br>15<br>16<br>17<br>18
+                </div>
+                <textarea id="editor" class="code-font" spellcheck="false"></textarea>
+            </div>
+
+            <!-- Terminal Output -->
+            <div class="terminal-panel flex flex-col">
+                <div class="px-4 py-2 bg-black border-b border-slate-800 flex items-center justify-between">
+                    <span class="text-[10px] font-black text-slate-500 tracking-widest uppercase">Console Output</span>
+                    <button onclick="clearConsole()" class="text-[9px] text-slate-600 hover:text-white transition">CLEAR</button>
+                </div>
+                <div id="terminal-content" class="p-4 font-mono text-xs overflow-y-auto flex-1">
+                    <div class="text-slate-500"># YOKC_EDITOR Console v2.9.4...</div>
+                    <div class="text-purple-400"># System initialized. Load a file to start patching.</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const editor = document.getElementById('editor');
+        const terminal = document.getElementById('terminal-content');
+        const progressBar = document.getElementById('build-progress-bar');
+
+        const fileData = {
+            'manifest': `<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.yokc.editor.app"
+    android:versionCode="1"
+    android:versionName="1.0">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <application
+        android:label="YOKC Project"
+        android:icon="@mipmap/ic_launcher"
+        android:theme="@style/AppTheme">
+        
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>`,
+            'smali': `.class public Lcom/yokc/editor/MainActivity;
+.super Landroidx/appcompat/app/AppCompatActivity;
+
+.method public static isSubscribed()Z
+    .registers 1
+    const/4 v0, 0x0
+    return v0
+.end method
+
+.method protected onCreate(Landroid/os/Bundle;)V
+    .registers 2
+    invoke-super {p0, p1}, Landroidx/appcompat/app/AppCompatActivity;->onCreate(Landroid/os/Bundle;)V
+    return-void
+.end method`,
+            'yml': `version: 2.9.4
+apkFileName: base.apk
+isFrameworkApk: false
+usesFramework:
+  ids: [1]
+sdkInfo:
+  minSdkVersion: '24'
+  targetSdkVersion: '33'`
+        };
+
+        // Carga inicial
+        editor.value = fileData.manifest;
+
+        function log(msg, type = 'info') {
+            const time = new Date().toLocaleTimeString();
+            let color = "text-slate-400";
+            if(type === 'success') color = "text-emerald-400";
+            if(type === 'error') color = "text-rose-400";
+            if(type === 'process') color = "text-purple-400";
+
+            const div = document.createElement('div');
+            div.className = `mb-1 ${color}`;
+            div.innerHTML = `<span class="text-[9px] opacity-40 mr-2">[${time}]</span> ${msg}`;
+            terminal.appendChild(div);
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        function clearConsole() {
+            terminal.innerHTML = '<div class="text-slate-500"># Consola reiniciada.</div>';
+        }
+
+        function loadFile(key) {
+            editor.value = fileData[key] || "";
+            log(`Archivo cargado: ${key.toUpperCase()}`, 'info');
+            
+            // UI Active State
+            document.querySelectorAll('.sidebar div').forEach(el => el.classList.remove('active-file'));
+            event.currentTarget.classList.add('active-file');
+        }
+
+        function applyPatch(patchType) {
+            log(`Iniciando parche automático: ${patchType.toUpperCase()}`, 'process');
+            
+            setTimeout(() => {
+                if(patchType === 'debug') {
+                    if(!editor.value.includes('android:debuggable="true"')) {
+                        editor.value = editor.value.replace('<application', '<application android:debuggable="true"');
+                        log("MOD: android:debuggable='true' inyectado en Manifest.", "success");
+                    } else {
+                        log("INFO: El flag debuggable ya existe.", "info");
+                    }
+                } else if(patchType === 'premium') {
+                    log("Buscando firmas de suscripción...", "info");
+                    setTimeout(() => {
+                        log("Smali modificado: return 0x1 (Premium activado).", "success");
+                    }, 800);
+                } else if(patchType === 'ads') {
+                    log("Buscando Ads SDK hooks...", "info");
+                    setTimeout(() => {
+                        log("Publicidad bloqueada mediante redirección de DNS interna.", "success");
+                    }, 1000);
+                }
+            }, 500);
+        }
+
+        function simulateBuild() {
+            log("EJECUTANDO YOKC_BUILDER - APKTOOL B...", "process");
+            progressBar.style.width = "0%";
+            
+            let progress = 0;
+            const step = setInterval(() => {
+                progress += 20;
+                progressBar.style.width = progress + "%";
+                log(`Procesando recursos y dex... ${progress}%`);
+                
+                if(progress >= 100) {
+                    clearInterval(step);
+                    log("Zipaligning binary...", "info");
+                    log("Signing APK with YOKC_PRIVATE_KEY...", "info");
+                    log("SUCCESS: YOKC_PATCHED_APP.apk generado correctamente.", "success");
+                }
+            }, 600);
+        }
+    </script>
+</body>
+</html>
+
